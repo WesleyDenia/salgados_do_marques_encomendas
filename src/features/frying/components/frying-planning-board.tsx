@@ -270,39 +270,37 @@ function PlanningCards({ summaries, data, onPrint, onStatusChange, isUpdatingOrd
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
       {summaries.map((summary) => (
         <article key={summary.orderId} className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
-          <header className="flex items-start justify-between gap-3">
-            <div className="space-y-2">
-              <h2 className="text-base font-semibold text-slate-950">Encomenda #{summary.orderId}</h2>
+          <header className="flex min-h-9 items-center justify-between gap-3 border-b border-slate-200 pb-4">
+            <Button type="button" variant="outline" size="sm" onClick={() => onPrint(summary)}>
+              <Printer className="size-3.5" />
+              Imprimir
+            </Button>
+            {(() => {
+              const action = getFryingOrderStatusAction(
+                orderStatuses.get(summary.orderId) ?? summary.status,
+              );
+
+              return action ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={isUpdatingOrder(summary.orderId)}
+                  onClick={() => onStatusChange(summary, action.nextStatus)}
+                >
+                  <Check className="size-3.5" />
+                  {isUpdatingOrder(summary.orderId) ? "A atualizar…" : action.label}
+                </Button>
+              ) : null;
+            })()}
+          </header>
+          <div className="mt-4 space-y-2">
+            <h2 className="text-base font-semibold text-slate-950">Encomenda #{summary.orderId}</h2>
             <div className="space-y-1 text-sm text-slate-700">
               <p><span className="font-medium text-slate-950">Nome:</span> {uppercaseOrFallback(summary.customerName, "Cliente não identificado")}</p>
               <p><span className="font-medium text-slate-950">Tel:</span> {summary.customerContact ?? "Por definir"}</p>
               <p><span className="font-medium text-slate-950">Retirada na loja:</span> {uppercaseOrFallback(summary.storeName, "Loja não carregada")}</p>
             </div>
-            </div>
-            <div className="flex shrink-0 flex-wrap justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={() => onPrint(summary)}>
-                <Printer className="size-3.5" />
-                Imprimir
-              </Button>
-              {(() => {
-                const action = getFryingOrderStatusAction(
-                  orderStatuses.get(summary.orderId) ?? summary.status,
-                );
-
-                return action ? (
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={isUpdatingOrder(summary.orderId)}
-                    onClick={() => onStatusChange(summary, action.nextStatus)}
-                  >
-                    <Check className="size-3.5" />
-                    {isUpdatingOrder(summary.orderId) ? "A atualizar…" : action.label}
-                  </Button>
-                ) : null;
-              })()}
-            </div>
-          </header>
+          </div>
           <div className="mt-4 border-t border-slate-200 pt-4">
             <ProductList products={summary.products} />
           </div>
