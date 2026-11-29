@@ -24,6 +24,8 @@ import { useFryingPlan, useRegisterFryingAlarms } from "../hooks";
 
 const FRYING_PLAN_VIEW_MODE_STORAGE_KEY = "frying-planning-view-mode";
 const FRYING_PLAN_FILTERS_STORAGE_KEY = "frying-planning-filters";
+const PREPARATION_ALERT_AUDIO_URL = "/universfield-attention-chime-123107.mp3";
+const PREPARATION_ALERT_REPETITIONS = 3;
 
 type ViewMode = "list" | "cards";
 
@@ -80,6 +82,11 @@ type FryingOrderSummary = {
   finishAt: string | null;
   pickupAt: string | null;
 };
+
+type PreparationAlertAudio = Pick<
+  HTMLAudioElement,
+  "addEventListener" | "currentTime" | "play" | "removeEventListener"
+>;
 
 function uppercase(value: string) {
   return value.toLocaleUpperCase("pt-PT");
@@ -200,6 +207,31 @@ export function getFryingOrderStatusAction(status?: string) {
   }
 
   return { label: "Pronto", nextStatus: "ready" };
+}
+
+export function isFryingPreparationPending(status?: string) {
+  return !["ready", "done", "completed", "canceled", "rejected"].includes(status ?? "");
+}
+
+export function playPreparationAlert(
+  audio: PreparationAlertAudio,
+  repetitions = PREPARATION_ALERT_REPETITIONS,
+) {
+  let playedCount = 0;
+
+  const playNext = () => {
+    if (playedCount >= repetitions) {
+      audio.removeEventListener("ended", playNext);
+      return;
+    }
+
+    playedCount += 1;
+    audio.currentTime = 0;
+    void audio.play().catch(() => undefined);
+  };
+
+  audio.addEventListener("ended", playNext);
+  playNext();
 }
 
 function paymentLabel(status: FryingOrderSummary["paymentStatus"]) {
@@ -408,12 +440,50 @@ export function FryingPlanningBoard() {
   const plan = useFryingPlan(date, storeId);
   const registerAlarms = useRegisterFryingAlarms();
   const updateOrderStatus = useUpdateOrderStatus();
-  const data = plan.data;
-  const summaries = React.useMemo(() => summarizeOrders(data?.slots ?? []), [data?.slots]);
-  const nextPreparation = summaries[0];
   const [orderStatuses, setOrderStatuses] = React.useState<Map<number, string>>(
     () => new Map(),
   );
+  const alertedOrderIds = React.useRef(new Set<number>());
+  const alertAudio = React.useRef<HTMLAudioElement | null>(null);
+  const data = plan.data;
+  const summaries = React.useMemo(() => summarizeOrders(data?.slots ?? []), [data?.slots]);
+  const nextPreparation = React.useMemo(
+    () => summaries.find((summary) => isFryingPreparationPending(
+      orderStatuses.get(summary.orderId) ?? summary.status,
+    )),
+    [orderStatuses, summaries],
+  );
+
+  React.useEffect(() => {
+    return () => {
+      alertAudio.current?.pause();
+      alertAudio.current = null;
+    };
+  }, []);
+
+  React.useEffect(() => {
+    if (!nextPreparation?.startAt || alertedOrderIds.current.has(nextPreparation.orderId)) {
+      return;
+    }
+
+    const triggerAt = new Date(nextPreparation.startAt).getTime();
+    const delay = triggerAt - Date.now();
+
+    if (!Number.isFinite(triggerAt) || delay <= 0) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      alertedOrderIds.current.add(nextPreparation.orderId);
+      alertAudio.current?.pause();
+
+      const audio = new Audio(PREPARATION_ALERT_AUDIO_URL);
+      alertAudio.current = audio;
+      playPreparationAlert(audio);
+    }, delay);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [nextPreparation?.orderId, nextPreparation?.startAt]);
 
   const printSummary = React.useCallback((summary: FryingOrderSummary) => {
     const printHref = buildOrderPrintHref(summary.orderId, {
@@ -521,9 +591,8 @@ export function FryingPlanningBoard() {
     {plan.isLoading ? <p className="text-base text-muted-foreground">A calcular o planeamento…</p> : null}
     {plan.isError ? <EmptyState title="Não foi possível obter o planeamento" description="Confirme a loja e tente novamente." /> : null}
     {data ? <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Metric icon={<PackageCheck className="size-5" />} label="Encomendas" value={String(data.ordersCount)} />
-        <Metric icon={<Clock3 className="size-5" />} label="Início" value={time(data.earliestStartAt, data.timeZone)} />
         <Metric icon={<Clock3 className="size-5" />} label="Próximo preparo" value={time(nextPreparation?.startAt ?? null, data.timeZone)} detail={nextPreparation ? formatNextPreparationDetails(nextPreparation.orderId, nextPreparation.customerName) : "Sem preparos planeados"} />
       </div>
       {data.warnings.map((warning) => <p key={warning} className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-base text-amber-900">{warning}</p>)}

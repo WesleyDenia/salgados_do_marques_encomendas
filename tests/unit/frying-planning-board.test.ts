@@ -5,7 +5,9 @@ import {
   formatFryingFlavor,
   formatNextPreparationDetails,
   getFryingOrderStatusAction,
+  isFryingPreparationPending,
   parsePersistedFryingPlanningFilters,
+  playPreparationAlert,
 } from "@/features/frying/components/frying-planning-board";
 
 test("formatFryingFlavor marks flavors from frozen order items", () => {
@@ -32,6 +34,39 @@ test("getFryingOrderStatusAction follows the operational order flow", () => {
     nextStatus: "done",
   });
   assert.equal(getFryingOrderStatusAction("done"), null);
+});
+
+test("isFryingPreparationPending skips ready and completed orders", () => {
+  assert.equal(isFryingPreparationPending("accepted"), true);
+  assert.equal(isFryingPreparationPending("ready"), false);
+  assert.equal(isFryingPreparationPending("done"), false);
+});
+
+test("playPreparationAlert plays the preparation chime three times", () => {
+  let endedListener: (() => void) | undefined;
+  let playCount = 0;
+  const audio = {
+    currentTime: 12,
+    addEventListener: (_event: string, listener: () => void) => {
+      endedListener = listener;
+    },
+    removeEventListener: () => {
+      endedListener = undefined;
+    },
+    play: () => {
+      playCount += 1;
+      return Promise.resolve();
+    },
+  };
+
+  playPreparationAlert(audio);
+  endedListener?.();
+  endedListener?.();
+  endedListener?.();
+
+  assert.equal(playCount, 3);
+  assert.equal(audio.currentTime, 0);
+  assert.equal(endedListener, undefined);
 });
 
 test("parsePersistedFryingPlanningFilters restores only complete planning filters", () => {
