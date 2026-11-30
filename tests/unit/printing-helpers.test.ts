@@ -66,8 +66,8 @@ test("toThermalPrintOrder reuses normalized order data and applies operational f
     remainingAmountLabel: "28,00 €",
   });
   assert.equal(printable.customerLabel, "MARIA OPERACIONAL");
-  assert.deepEqual(printable.items[0].flavorLines, ["CARNE", "FRANGO"]);
-  assert.deepEqual(printable.items[1].flavorLines, ["#3", "#9"]);
+  assert.deepEqual(printable.items[0].flavorLines, ["CARNE - FRITO", "FRANGO - FRITO"]);
+  assert.deepEqual(printable.items[1].flavorLines, ["#3 - FRITO", "#9 - FRITO"]);
 });
 
 test("toThermalPrintOrder prints only the payment amounts that apply to each payment state", () => {
@@ -102,10 +102,10 @@ test("toThermalPrintOrder expands repeated single-flavor pack selections for the
   });
 
   assert.deepEqual(printable.items[0].flavorLines, [
-    "PACK MIX",
-    "PACK MIX",
-    "PACK MIX",
-    "PACK MIX",
+    "PACK MIX - FRITO",
+    "PACK MIX - FRITO",
+    "PACK MIX - FRITO",
+    "PACK MIX - FRITO",
   ]);
 });
 

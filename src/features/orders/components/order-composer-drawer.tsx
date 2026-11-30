@@ -344,22 +344,6 @@ export function OrderComposerDrawer({
     reset(buildDefaultValues(initialOrder, operationalTimeZone));
   }, [initialOrder, open, operationalTimeZone, reset]);
 
-  React.useEffect(() => {
-    if (storeId > 0 || !stores?.length) {
-      return;
-    }
-
-    const preferredStore =
-      stores.find((store) => store.defaultStore) ?? stores[0];
-
-    if (preferredStore) {
-      setValue("storeId", preferredStore.id, {
-        shouldDirty: false,
-        shouldValidate: true,
-      });
-    }
-  }, [setValue, storeId, stores]);
-
   const createOrderWithOptions = React.useCallback(
     (values: OrderFormValues, options: OrderSubmissionOptions) => {
       const previewWindow = options.printOrder && typeof window !== "undefined"
@@ -488,7 +472,7 @@ export function OrderComposerDrawer({
                   }
                 >
                   <SelectTrigger aria-invalid={Boolean(errors.storeId)}>
-                    <SelectValue placeholder="Selecionar loja">
+                    <SelectValue placeholder="Selecione uma loja">
                       {stores?.find((store) => store.id === storeId)?.name}
                     </SelectValue>
                   </SelectTrigger>

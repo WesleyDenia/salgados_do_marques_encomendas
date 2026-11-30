@@ -263,7 +263,7 @@ function buildFlavorLines(item: Order["items"][number]) {
 }
 
 function formatPrintFlavor(flavor: string, isFrozen?: boolean) {
-  return uppercasePrintText(isFrozen ? `${flavor} - CONGELADO` : flavor);
+  return uppercasePrintText(`${flavor} - ${isFrozen ? "CONGELADO" : "FRITO"}`);
 }
 
 function buildWithdrawalLines(order: Order, timeZone: string) {

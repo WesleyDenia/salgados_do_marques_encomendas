@@ -23,6 +23,7 @@ test("OrderComposerDrawer renders the essential creation fields", () => {
 
   assert.match(markup, /Nova encomenda/);
   assert.match(markup, /Loja/);
+  assert.match(markup, /Selecione uma loja/);
   assert.match(markup, /Cliente/);
   assert.match(markup, /Contacto/);
   assert.match(markup, /Produto/);

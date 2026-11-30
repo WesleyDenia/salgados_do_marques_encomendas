@@ -40,6 +40,7 @@ test("OrderThermalContent renders the full operational document for 80mm printin
         productName: "Coxinha",
         quantity: 8,
         total: 24,
+        flavorNames: ["Coxinha de Frango"],
       },
     ],
     createdAt: "2026-05-19T09:00:00Z",
@@ -71,6 +72,7 @@ test("OrderThermalContent renders the full operational document for 80mm printin
   assert.match(markup, /Sabores:/);
   assert.match(markup, /- PACK MIX - CONGELADO/);
   assert.match(markup, /- COXINHA DE FRANGO - CONGELADO/);
+  assert.match(markup, /- COXINHA DE FRANGO - FRITO/);
   assert.match(markup, /Sem cebola/);
   assert.match(markup, /Separar para balcão/);
   assert.match(markup, /60,00/);

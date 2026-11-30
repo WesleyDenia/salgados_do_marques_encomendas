@@ -291,7 +291,7 @@ function buildFlavorSummary(item: Order["items"][number]) {
 }
 
 function formatOrderItemFlavor(flavor: string, isFrozen?: boolean) {
-  return isFrozen ? `${flavor} - CONGELADO` : flavor;
+  return `${flavor} - ${isFrozen ? "CONGELADO" : "FRITO"}`;
 }
 
 function flattenFlavorCounts(flavorCounts: Record<number, number>) {

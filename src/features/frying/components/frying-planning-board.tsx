@@ -182,7 +182,7 @@ function ProductList({ products }: Readonly<{ products: Map<number, FryingOrderP
 }
 
 export function formatFryingFlavor(flavor: string, isFrozen: boolean) {
-  return uppercase(isFrozen ? `${flavor} - CONGELADO` : flavor);
+  return uppercase(`${flavor} - ${isFrozen ? "CONGELADO" : "FRITO"}`);
 }
 
 export function formatNextPreparationDetails(orderId: number, customerName: string | null) {

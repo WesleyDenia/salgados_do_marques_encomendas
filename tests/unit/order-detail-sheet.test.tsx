@@ -60,7 +60,7 @@ test("OrderDetailSheet renders all required sections following AC 2 hierarchy", 
   assert.match(markup, /Salgado Grande/);
   assert.match(markup, />10</);
   assert.match(markup, /20,00/);
-  assert.match(markup, /Sabores: #1, #2/);
+  assert.match(markup, /Sabores: #1 - FRITO, #2 - FRITO/);
 
   // Secção Financeira (AC 2.5)
   assert.match(markup, /25,50/);
@@ -374,7 +374,7 @@ test("OrderDetailSheet shows print CTA feedback states and prefers flavor names 
   assert.match(markup, /Reimpressão operacional/);
   assert.match(markup, /O browser bloqueou a janela/);
   assert.match(markup, /Tentar novamente/);
-  assert.match(markup, /Sabores: Carne, Legumes/);
+  assert.match(markup, /Sabores: Carne - FRITO, Legumes - FRITO/);
   assert.match(markup, /Variação: Mini/);
   assert.doesNotMatch(markup, /Sabores: #1, #2/);
 });
