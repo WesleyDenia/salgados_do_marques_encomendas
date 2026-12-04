@@ -1399,15 +1399,17 @@ function PartialWithdrawalModal({
         <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2 md:col-span-2">
-              <label className="text-sm font-medium">Item da encomenda mãe</label>
+              <label className="text-sm font-medium" htmlFor="withdrawal-item">Item da encomenda mãe</label>
               <Select
                 value={withdrawalGroupKey || undefined}
                 onValueChange={(value) => setWithdrawalGroupKey(value ?? "")}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Selecionar item" />
+                <SelectTrigger id="withdrawal-item">
+                  <SelectValue placeholder="Selecionar item">
+                    {selectedWithdrawalGroup ? buildPartialWithdrawalItemLabel(selectedWithdrawalGroup) : undefined}
+                  </SelectValue>
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent positionerClassName="z-[80]">
                   {withdrawalGroups.map((group) => (
                     <SelectItem key={group.key} value={group.key}>
                       {buildPartialWithdrawalItemLabel(group)}
@@ -1431,8 +1433,12 @@ function PartialWithdrawalModal({
             <div className="space-y-2">
               <label className="text-sm font-medium" htmlFor="withdrawal-store">Loja de retirada</label>
               <Select value={withdrawalStoreId || undefined} onValueChange={(value) => setWithdrawalStoreId(value ?? "")}>
-                <SelectTrigger id="withdrawal-store"><SelectValue placeholder="Selecionar loja" /></SelectTrigger>
-                <SelectContent>{stores.filter((store) => store.acceptsOrders || String(store.id) === withdrawalStoreId).map((store) => <SelectItem key={store.id} value={String(store.id)}>{store.name}</SelectItem>)}</SelectContent>
+                <SelectTrigger id="withdrawal-store">
+                  <SelectValue placeholder="Selecionar loja">
+                    {stores.find((store) => String(store.id) === withdrawalStoreId)?.name ?? (String(order.store?.id) === withdrawalStoreId ? order.store?.name : undefined)}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectContent positionerClassName="z-[80]">{stores.filter((store) => store.acceptsOrders || String(store.id) === withdrawalStoreId).map((store) => <SelectItem key={store.id} value={String(store.id)}>{store.name}</SelectItem>)}</SelectContent>
               </Select>
             </div>
 

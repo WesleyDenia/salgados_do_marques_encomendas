@@ -32,10 +32,10 @@ const SelectValue = SelectPrimitive.Value
 
 const SelectContent = React.forwardRef<
   HTMLDivElement,
-  SelectPrimitive.Popup.Props
->(({ className, children, ...props }, ref) => (
+  SelectPrimitive.Popup.Props & { positionerClassName?: string }
+>(({ className, positionerClassName, children, ...props }, ref) => (
   <SelectPrimitive.Portal>
-    <SelectPrimitive.Positioner className="z-50" sideOffset={4}>
+    <SelectPrimitive.Positioner className={cn("z-50", positionerClassName)} sideOffset={4}>
       <SelectPrimitive.Popup
         ref={ref}
         className={cn(
