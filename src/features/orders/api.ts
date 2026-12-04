@@ -162,6 +162,7 @@ type BackendOrderPartialWithdrawal = {
   id: number;
   parent_order_item_id?: number | null;
   generated_order_id?: number | null;
+  store_id?: number | null;
   requested_units: number;
   flavor_ids?: number[];
   flavor_names?: string[];
@@ -296,6 +297,7 @@ function normalizePartialWithdrawalResource(
     id: resource.id,
     parentOrderItemId: resource.parent_order_item_id ?? null,
     generatedOrderId: resource.generated_order_id ?? null,
+    storeId: resource.store_id ?? null,
     requestedUnits: resource.requested_units,
     flavorIds: resource.flavor_ids ?? [],
     flavorNames: resource.flavor_names ?? [],
@@ -674,6 +676,7 @@ export async function createOrderPartialWithdrawal(
   input: {
     parentOrderItemId: number;
     requestedUnits: number;
+    storeId?: number;
     flavorIds?: number[];
     date: string;
     time: string;
@@ -695,6 +698,7 @@ export async function createOrderPartialWithdrawal(
     {
       parent_order_item_id: input.parentOrderItemId,
       requested_units: input.requestedUnits,
+      ...(input.storeId != null ? { store_id: input.storeId } : {}),
       flavor_ids: input.flavorIds ?? [],
       scheduled_at: buildScheduledAt(input.date, input.time, timeZone),
       allow_schedule_exception: input.allowScheduleException ?? false,

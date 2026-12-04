@@ -9,6 +9,8 @@ import {
   Filter,
   LayoutGrid,
   List,
+  Minus,
+  Plus,
   PackageOpen,
   Printer,
   RefreshCcw,
@@ -81,7 +83,7 @@ import {
   hasPartialWithdrawalGroupBalance,
   type PartialWithdrawalGroup,
 } from "@/features/orders/partial-withdrawal-groups";
-import type { Order, OrderProductOption, OrderTag } from "@/features/orders/types";
+import type { Order, OrderProductOption, OrderStoreOption, OrderTag } from "@/features/orders/types";
 import { formatOperationalDateTime } from "@/features/orders/utils/operational-timezone";
 import { formatOrderPickupSchedule } from "@/features/orders/utils/pickup-schedule";
 import {
@@ -382,7 +384,7 @@ function canOrderRegisterPartialWithdrawal(order?: Order | null) {
   }
 
   return order.items.some(
-    (item) => item.canWithdrawPartially && (item.remainingUnits ?? 0) >= 25,
+    (item) => item.canWithdrawPartially && (item.remainingUnits ?? 0) > 0,
   );
 }
 
@@ -840,6 +842,7 @@ export function OrderDetailSheet({
   statusLabels,
   timeZone,
   mode = "operational",
+  stores = [],
   historyLoading = false,
   historyError = false,
   isRefetching = false,
@@ -860,6 +863,7 @@ export function OrderDetailSheet({
   statusLabels?: Record<string, string>;
   timeZone?: string;
   mode?: OrderRecordMode;
+  stores?: OrderStoreOption[];
   historyLoading?: boolean;
   historyError?: boolean;
   isRefetching?: boolean;
@@ -1117,7 +1121,7 @@ export function OrderDetailSheet({
                         Retiradas parciais
                       </p>
                       <p className="text-sm text-foreground">
-                        Registe retiradas em blocos de 25 unidades e, se necessário, gere a encomenda operacional derivada.
+                        Registe as quantidades a retirar e, se necessário, gere a encomenda operacional derivada.
                       </p>
                     </div>
                     {canOpenWithdrawal && onOpenWithdrawal ? (
@@ -1149,7 +1153,7 @@ export function OrderDetailSheet({
                             {formatOperationalDateTime(withdrawal.scheduledAt, timeZone)}
                           </p>
                           <p className="mt-1 text-muted-foreground">
-                            Estado: {withdrawal.status}
+                            {withdrawal.storeId ? `Loja: ${stores.find((store) => store.id === withdrawal.storeId)?.name ?? `#${withdrawal.storeId}`} · ` : ""}Estado: {withdrawal.status}
                             {withdrawal.generatedOrderId
                               ? ` · encomenda derivada #${withdrawal.generatedOrderId}`
                               : ""}
@@ -1251,17 +1255,20 @@ function PartialWithdrawalModal({
   open,
   onOpenChange,
   productCatalog,
+  stores,
   onSubmit,
 }: Readonly<{
   order: Order | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   productCatalog?: OrderProductOption[];
+  stores: OrderStoreOption[];
   onSubmit: (
     order: Order,
     input: {
       parentOrderItemId: number;
       requestedUnits: number;
+      storeId: number;
       flavorIds?: number[];
       date: string;
       time: string;
@@ -1276,7 +1283,8 @@ function PartialWithdrawalModal({
     [order?.items],
   );
   const [withdrawalGroupKey, setWithdrawalGroupKey] = React.useState<string>("");
-  const [withdrawalUnits, setWithdrawalUnits] = React.useState("25");
+  const [withdrawalUnits, setWithdrawalUnits] = React.useState("1");
+  const [withdrawalStoreId, setWithdrawalStoreId] = React.useState("");
   const [withdrawalDate, setWithdrawalDate] = React.useState("");
   const [withdrawalTime, setWithdrawalTime] = React.useState("");
   const [withdrawalNotes, setWithdrawalNotes] = React.useState("");
@@ -1298,6 +1306,8 @@ function PartialWithdrawalModal({
     [productCatalog, selectedWithdrawalItem?.productId],
   );
   const withdrawalAllowedFlavors = selectedWithdrawalProduct?.allowedFlavors ?? [];
+  const selectedVariant = selectedWithdrawalProduct?.variants?.find((variant) => variant.id === selectedWithdrawalItem?.variantId);
+  const withdrawalStep = (selectedWithdrawalItem?.variantUnitCount ?? selectedVariant?.unitCount ?? 0) >= 25 && (selectedWithdrawalItem?.flavorIds?.length || selectedVariant?.maxFlavors) ? 25 : 1;
   const parsedWithdrawalUnits = Number(withdrawalUnits);
   const requiredWithdrawalFlavorCount = React.useMemo(
     () =>
@@ -1316,7 +1326,8 @@ function PartialWithdrawalModal({
   React.useEffect(() => {
     if (!open || !order) {
       setWithdrawalGroupKey("");
-      setWithdrawalUnits("25");
+      setWithdrawalUnits("1");
+      setWithdrawalStoreId("");
       setWithdrawalDate("");
       setWithdrawalTime("");
       setWithdrawalNotes("");
@@ -1330,7 +1341,8 @@ function PartialWithdrawalModal({
     const firstGroup = withdrawalGroups[0];
 
     setWithdrawalGroupKey(firstGroup?.key ?? "");
-    setWithdrawalUnits("25");
+    setWithdrawalUnits("1");
+    setWithdrawalStoreId(String(order.store?.id ?? ""));
     setWithdrawalDate("");
     setWithdrawalTime("");
     setWithdrawalNotes("");
@@ -1339,6 +1351,10 @@ function PartialWithdrawalModal({
     setGenerateChildOrder(true);
     setWithdrawalError(null);
   }, [open, order, withdrawalGroups]);
+
+  React.useEffect(() => {
+    setWithdrawalUnits(String(withdrawalStep));
+  }, [withdrawalGroupKey, withdrawalStep]);
 
   React.useEffect(() => {
     setWithdrawalFlavorCounts({});
@@ -1405,14 +1421,19 @@ function PartialWithdrawalModal({
               <label className="text-sm font-medium" htmlFor="withdrawal-units">
                 Quantidade
               </label>
-              <Input
-                id="withdrawal-units"
-                type="number"
-                step={25}
-                min={25}
-                value={withdrawalUnits}
-                onChange={(event) => setWithdrawalUnits(event.currentTarget.value)}
-              />
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="outline" size="icon" className="size-11 shrink-0" aria-label="Diminuir quantidade" disabled={parsedWithdrawalUnits <= withdrawalStep} onClick={() => setWithdrawalUnits(String(Math.max(withdrawalStep, (parsedWithdrawalUnits || withdrawalStep) - withdrawalStep)))}><Minus aria-hidden="true" /></Button>
+                <Input id="withdrawal-units" type="number" inputMode="numeric" className="h-11 text-center tabular-nums" step={withdrawalStep} min={withdrawalStep} max={selectedWithdrawalGroup?.remainingUnits} value={withdrawalUnits} onChange={(event) => setWithdrawalUnits(event.currentTarget.value)} />
+                <Button type="button" variant="outline" size="icon" className="size-11 shrink-0" aria-label="Aumentar quantidade" disabled={!selectedWithdrawalGroup || parsedWithdrawalUnits + withdrawalStep > selectedWithdrawalGroup.remainingUnits} onClick={() => setWithdrawalUnits(String((parsedWithdrawalUnits || 0) + withdrawalStep))}><Plus aria-hidden="true" /></Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium" htmlFor="withdrawal-store">Loja de retirada</label>
+              <Select value={withdrawalStoreId || undefined} onValueChange={(value) => setWithdrawalStoreId(value ?? "")}>
+                <SelectTrigger id="withdrawal-store"><SelectValue placeholder="Selecionar loja" /></SelectTrigger>
+                <SelectContent>{stores.filter((store) => store.acceptsOrders || String(store.id) === withdrawalStoreId).map((store) => <SelectItem key={store.id} value={String(store.id)}>{store.name}</SelectItem>)}</SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-2">
@@ -1576,8 +1597,8 @@ function PartialWithdrawalModal({
                 return;
               }
 
-              if (!Number.isFinite(parsedWithdrawalUnits) || parsedWithdrawalUnits < 25 || parsedWithdrawalUnits % 25 !== 0) {
-                setWithdrawalError("A retirada parcial deve ser registada em múltiplos de 25 unidades.");
+              if (!Number.isFinite(parsedWithdrawalUnits) || !Number.isInteger(parsedWithdrawalUnits) || parsedWithdrawalUnits < withdrawalStep || parsedWithdrawalUnits % withdrawalStep !== 0) {
+                setWithdrawalError(`A quantidade deve ser um múltiplo de ${withdrawalStep} unidades.`);
                 return;
               }
 
@@ -1602,6 +1623,11 @@ function PartialWithdrawalModal({
                 return;
               }
 
+              if (!withdrawalStoreId) {
+                setWithdrawalError("Selecione a loja de retirada.");
+                return;
+              }
+
               if (!withdrawalDate || !withdrawalTime) {
                 setWithdrawalError("Defina a data e a hora da retirada.");
                 return;
@@ -1614,6 +1640,7 @@ function PartialWithdrawalModal({
                 await onSubmit(order, {
                   parentOrderItemId: Number(selectedWithdrawalItem.id),
                   requestedUnits: parsedWithdrawalUnits,
+                  storeId: Number(withdrawalStoreId),
                   flavorIds: selectedFlavorIds,
                   date: withdrawalDate,
                   time: withdrawalTime,
@@ -2614,6 +2641,7 @@ export function OrdersOperationalRecord({
       input: {
         parentOrderItemId: number;
         requestedUnits: number;
+        storeId: number;
         flavorIds?: number[];
         date: string;
         time: string;
@@ -3077,6 +3105,7 @@ export function OrdersOperationalRecord({
       {recordContent}
       <OrderDetailSheet
         order={selectedOrderDetail}
+        stores={storeOptions}
         open={selectedOrder !== null}
         isUpdatingStatus={updateOrderStatusMutation.isPending}
         isUpdatingPaymentStatus={updateOrderMutation.isPending}
@@ -3121,6 +3150,7 @@ export function OrdersOperationalRecord({
           }
         }}
         productCatalog={productsQuery.data?.data ?? []}
+        stores={storeOptions}
         onSubmit={handleCreatePartialWithdrawal}
       />
     </>

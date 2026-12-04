@@ -43,7 +43,7 @@ export function buildPartialWithdrawalGroups(
       0,
     );
     const referenceItem =
-      groupedItems.find((item) => resolveRemainingUnits(item) >= 25) ??
+      groupedItems.find((item) => resolveRemainingUnits(item) > 0) ??
       groupedItems[0];
 
     return {
@@ -52,7 +52,7 @@ export function buildPartialWithdrawalGroups(
       referenceItem,
       remainingUnits,
     };
-  }).filter((group) => group.remainingUnits >= 25);
+  }).filter((group) => group.remainingUnits > 0);
 }
 
 export function hasPartialWithdrawalGroupBalance(

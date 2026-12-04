@@ -85,3 +85,12 @@ test("rejects a requested quantity above the aggregate group balance", () => {
   assert.equal(hasPartialWithdrawalGroupBalance(group, 175), true);
   assert.equal(hasPartialWithdrawalGroupBalance(group, 200), false);
 });
+
+
+test("includes individual articles with fewer than 25 units remaining", () => {
+  const groups = buildPartialWithdrawalGroups([
+    makePack({ productName: "Mini churros", remainingUnits: 3, originalUnits: 3 }),
+  ]);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].remainingUnits, 3);
+});

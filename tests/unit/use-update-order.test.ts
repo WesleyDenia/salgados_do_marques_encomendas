@@ -253,6 +253,7 @@ test("createOrderPartialWithdrawal sends the derived-order contract for operatio
       {
         parentOrderItemId: 5,
         requestedUnits: 25,
+        storeId: 3,
         flavorIds: [7],
         date: "2026-07-02",
         time: "18:00",
@@ -266,6 +267,7 @@ test("createOrderPartialWithdrawal sends the derived-order contract for operatio
     assert.deepEqual(capturedPayload, {
       parent_order_item_id: 5,
       requested_units: 25,
+      store_id: 3,
       flavor_ids: [7],
       scheduled_at: "2026-07-02T17:00:00.000Z",
       allow_schedule_exception: false,

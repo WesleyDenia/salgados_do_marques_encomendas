@@ -94,6 +94,7 @@ export type OrderPartialWithdrawal = {
   id: string | number;
   parentOrderItemId?: number | null;
   generatedOrderId?: number | null;
+  storeId?: number | null;
   requestedUnits: number;
   flavorIds?: number[];
   flavorNames?: string[];

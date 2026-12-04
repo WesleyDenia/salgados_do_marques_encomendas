@@ -218,6 +218,7 @@ export function useCreateOrderPartialWithdrawal() {
       input: {
         parentOrderItemId: number;
         requestedUnits: number;
+        storeId?: number;
         flavorIds?: number[];
         date: string;
         time: string;
