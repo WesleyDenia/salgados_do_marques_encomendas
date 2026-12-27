@@ -24,6 +24,7 @@ export function PreparationCapacityManager() {
   const { toast } = useToast();
   const stores = useOrderStores();
   const [storeId, setStoreId] = React.useState(0);
+  const [allowFryingLimitException, setAllowFryingLimitException] = React.useState(false);
   const [slotName, setSlotName] = React.useState("");
   const [heatingMinutes, setHeatingMinutes] = React.useState("0");
   const [cloneFrom, setCloneFrom] = React.useState<number | undefined>();
@@ -91,22 +92,23 @@ export function PreparationCapacityManager() {
     if (!slotName.trim()) return;
     try {
       if (editingSlot) {
-        await updateSlot.mutateAsync({ storeId, slotId: editingSlot.id, name: slotName.trim(), heatingMinutes: Number(heatingMinutes) });
+        await updateSlot.mutateAsync({ storeId, slotId: editingSlot.id, name: slotName.trim(), heatingMinutes: Number(heatingMinutes), allowFryingLimitException });
         toast("Cuba atualizada.", "success");
       } else {
-        await create.mutateAsync({ storeId, name: slotName.trim(), heatingMinutes: Number(heatingMinutes), cloneFromSlotId: cloneFrom });
+        await create.mutateAsync({ storeId, name: slotName.trim(), heatingMinutes: Number(heatingMinutes), cloneFromSlotId: cloneFrom, allowFryingLimitException });
         toast(cloneFrom ? "Cuba clonada com os tempos de fritura." : "Cuba adicionada.", "success");
       }
+      setAllowFryingLimitException(false);
       closeSlotDialog();
-    } catch {
-      toast("Não foi possível guardar a cuba.", "error");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Não foi possível guardar a cuba.", "error");
     }
   };
   const submitTime = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!timeSlot || !productId || Number(batch) < 1 || Number(prepMinutes) <= 0) return;
     try {
-      const values = { storeId, slotId: timeSlot, productId, batchSize: Number(batch), preparationMinutes: Number(prepMinutes) };
+      const values = { storeId, slotId: timeSlot, productId, batchSize: Number(batch), preparationMinutes: Number(prepMinutes), allowFryingLimitException };
       if (editingTime) {
         await updateTime.mutateAsync({ ...values, settingId: editingTime.id });
         toast("Tempo de fritura atualizado.", "success");
@@ -114,27 +116,30 @@ export function PreparationCapacityManager() {
         await save.mutateAsync(values);
         toast("Tempo de fritura guardado.", "success");
       }
+      setAllowFryingLimitException(false);
       closeTimeDialog();
-    } catch {
-      toast("Não foi possível guardar o tempo.", "error");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Não foi possível guardar o tempo.", "error");
     }
   };
   const removeSlot = async (slot: PreparationSlot) => {
     if (!window.confirm(`Excluir a cuba “${slot.name}” e todos os respetivos tempos de fritura?`)) return;
     try {
-      await deleteSlot.mutateAsync({ storeId, slotId: slot.id });
+      await deleteSlot.mutateAsync({ storeId, slotId: slot.id, allowFryingLimitException });
+      setAllowFryingLimitException(false);
       toast("Cuba excluída.", "success");
-    } catch {
-      toast("Não foi possível excluir a cuba.", "error");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Não foi possível excluir a cuba.", "error");
     }
   };
   const removeTime = async (setting: PreparationSetting) => {
     if (!window.confirm("Excluir este tempo de fritura?")) return;
     try {
-      await deleteTime.mutateAsync({ storeId, settingId: setting.id });
+      await deleteTime.mutateAsync({ storeId, settingId: setting.id, allowFryingLimitException });
+      setAllowFryingLimitException(false);
       toast("Tempo de fritura excluído.", "success");
-    } catch {
-      toast("Não foi possível excluir o tempo.", "error");
+    } catch (error) {
+      toast(error instanceof Error ? error.message : "Não foi possível excluir o tempo.", "error");
     }
   };
 
@@ -147,6 +152,7 @@ export function PreparationCapacityManager() {
         <Button onClick={() => openSlot()} disabled={!storeId}><Plus />Adicionar cuba</Button>
       </div>
       <label className="mt-6 block max-w-md space-y-1.5 text-sm font-medium">Loja<select className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={storeId} onChange={(event) => setStoreId(Number(event.target.value))}><option value={0}>Selecione uma loja</option>{storeOptions.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>
+      <label className="mt-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={allowFryingLimitException} onChange={(event) => setAllowFryingLimitException(event.target.checked)} /> Autorizar exceção para encomendas existentes afetadas por alterações às cubas</label>
     </section>
     {capacity.isLoading ? <p className="text-sm text-muted-foreground">A carregar cubas…</p> : null}
     {capacity.isError ? <EmptyState title="Não foi possível carregar as cubas" description="Tente novamente dentro de momentos." /> : null}

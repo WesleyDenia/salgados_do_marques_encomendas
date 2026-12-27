@@ -20,7 +20,7 @@ import { useUpdateOrderStatus } from "@/features/orders/hooks/use-order-mutation
 import { buildOrderPrintHref, openPrintPreviewWindow } from "@/lib/printing";
 import { normalizePlanningDay } from "@/features/planning/utils";
 import type { FryingPlan, FryingSlot } from "../types";
-import { useFryingPlan, useRegisterFryingAlarms } from "../hooks";
+import { useFryingPlan, useRegisterFryingAlarms, useReprocessFryingPlan } from "../hooks";
 
 const FRYING_PLAN_VIEW_MODE_STORAGE_KEY = "frying-planning-view-mode";
 const FRYING_PLAN_FILTERS_STORAGE_KEY = "frying-planning-filters";
@@ -439,6 +439,7 @@ export function FryingPlanningBoard() {
   }, []);
   const plan = useFryingPlan(date, storeId);
   const registerAlarms = useRegisterFryingAlarms();
+  const reprocess = useReprocessFryingPlan();
   const updateOrderStatus = useUpdateOrderStatus();
   const [orderStatuses, setOrderStatuses] = React.useState<Map<number, string>>(
     () => new Map(),
@@ -577,6 +578,13 @@ export function FryingPlanningBoard() {
           <label className="space-y-1.5 text-base font-medium text-slate-900">Loja<select className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm" value={storeId} onChange={(event) => setStoreId(Number(event.target.value))}><option value={0}>Selecione uma loja</option>{storeOptions.map((store) => <option key={store.id} value={store.id}>{store.name}</option>)}</select></label>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button type="button" variant="outline" disabled={!storeId || reprocess.isPending} onClick={() => reprocess.mutate({ date, storeId }, {
+            onSuccess: (result) => {
+              void plan.refetch();
+              toast(result.over_limit_order_ids.length ? `Reprocessado: encomendas acima do limite: ${result.over_limit_order_ids.map((id) => `#${id}`).join(", ")}.` : result.warnings.length ? `Reprocessado com ${result.warnings.length} aviso(s). Consulte o planeamento.` : `Reprocessado: ${result.orders_count} encomenda(s), sem ultrapassar o limite.`, result.over_limit_order_ids.length || result.warnings.length ? "info" : "success");
+            },
+            onError: () => toast("Não foi possível reprocessar o planeamento.", "error"),
+          })}>{reprocess.isPending ? "A reprocessar…" : "Reprocessar"}</Button>
           <Button type="button" onClick={handleRegisterAlarms} disabled={!data || !storeId || registerAlarms.isPending}>
             <BellRing className="size-4" />
             {registerAlarms.isPending ? "A registrar alarmes…" : "Registrar alarmes"}

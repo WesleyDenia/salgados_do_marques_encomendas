@@ -6,6 +6,7 @@ import {
   getFryingPlan,
   getPreparationCapacity,
   registerFryingAlarms,
+  reprocessFryingPlan,
   savePreparationTime,
   updatePreparationSlot,
   updatePreparationTime,
@@ -25,6 +26,10 @@ export function useRegisterFryingAlarms() {
   return useMutation({
     mutationFn: ({ date, storeId }: { date: string; storeId: number }) => registerFryingAlarms(date, storeId),
   });
+}
+
+export function useReprocessFryingPlan() {
+  return useMutation({ mutationFn: ({ date, storeId }: { date: string; storeId: number }) => reprocessFryingPlan(date, storeId) });
 }
 
 export function usePreparationCapacity(storeId: number) {

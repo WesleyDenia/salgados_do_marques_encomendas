@@ -11,6 +11,8 @@ export const operationalSettingsSchema = z
     ORDER_MINIMUM_MINUTES: z.number().min(0),
     ORDER_CANCEL_MINUTES: z.number().min(0),
     ORDER_SCHEDULING_WINDOW_DAYS: z.number().min(1),
+    FRYING_MAX_ADVANCE_MINUTES: z.number().int().min(0).max(10080).default(0),
+    allow_frying_limit_exception: z.boolean().default(false),
     ORDER_SLOT_MODE: z.enum(["periodo", "horario"]).default("periodo"),
     WHATSAPP_ORDER_TO: z
       .string()

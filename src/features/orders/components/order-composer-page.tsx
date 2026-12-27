@@ -56,6 +56,7 @@ import {
   getTimeInputValueInTimeZone,
 } from "@/features/orders/utils/operational-timezone";
 import type { ApiError } from "@/types/api";
+import { useFryingAvailability } from "@/features/orders/hooks/use-frying-availability";
 import { buildOrderPrintHref, openPrintPreviewWindow } from "@/lib/printing";
 
 type OrderFormInput = NormalizedOrderCreateInput;
@@ -571,6 +572,8 @@ export function OrderComposerPage({
   const allowScheduleException = watch("allowScheduleException");
   const allowPreparationCapacityOverflow = watch("allowPreparationCapacityOverflow");
   const pickupDate = watch("date");
+  const pickupTime = watch("time");
+  const fryingAvailability = useFryingAvailability(storeId, pickupDate, items, mode === "edit" ? resolvedInitialOrder?.id : undefined, allowPreparationCapacityOverflow, allowScheduleException);
   const selectedTags = React.useMemo(
     () =>
       availableTags.filter((tag) => tagIds.includes(tag.id)),
@@ -1300,12 +1303,17 @@ export function OrderComposerPage({
                       <label className="text-sm font-medium text-slate-950" htmlFor="time">
                         Hora
                       </label>
-                      <Input
+                      <select
                         id="time"
-                        type="time"
                         disabled={isPickupTimeIndefinite}
+                        className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                         {...register("time")}
-                      />
+                      >
+                        <option value="">{fryingAvailability.isFetching ? "A calcular horários…" : "Selecione um horário"}</option>
+                        {pickupTime && !fryingAvailability.data?.includes(pickupTime) ? <option value={pickupTime}>{pickupTime} (indisponível)</option> : null}
+                        {fryingAvailability.data?.map((value) => <option key={value} value={value}>{value}</option>)}
+                      </select>
+                      {fryingAvailability.isError ? <p className="text-xs text-destructive">Não foi possível calcular os horários.</p> : null}
                       <label className="flex items-center gap-2 text-sm text-slate-700" htmlFor="time-indefinido">
                         <input
                           id="time-indefinido"
@@ -1410,10 +1418,10 @@ export function OrderComposerPage({
                       />
                       <div className="space-y-1">
                         <span className="text-sm font-medium text-slate-950">
-                          Permitir exceder capacidade de preparo
+                          Autorizar exceção de capacidade e antecipação
                         </span>
                         <p className="text-sm text-slate-600">
-                          Use quando a produção será antecipada manualmente, mantendo o registo da carga total nas cubas.
+                          Permite horários que excedem a capacidade de preparo ou o limite de antecipação das frituras.
                         </p>
                       </div>
                     </label>

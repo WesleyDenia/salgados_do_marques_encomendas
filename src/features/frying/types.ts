@@ -70,6 +70,7 @@ export type PreparationCapacity = {
 };
 
 export type CreatePreparationSlotInput = {
+  allowFryingLimitException?: boolean;
   storeId: number;
   name: string;
   heatingMinutes: number;
@@ -77,6 +78,7 @@ export type CreatePreparationSlotInput = {
 };
 
 export type SavePreparationTimeInput = {
+  allowFryingLimitException?: boolean;
   storeId: number;
   slotId: number;
   productId: number;
@@ -85,6 +87,7 @@ export type SavePreparationTimeInput = {
 };
 
 export type UpdatePreparationSlotInput = {
+  allowFryingLimitException?: boolean;
   storeId: number;
   slotId: number;
   name: string;
@@ -92,6 +95,7 @@ export type UpdatePreparationSlotInput = {
 };
 
 export type DeletePreparationSlotInput = {
+  allowFryingLimitException?: boolean;
   storeId: number;
   slotId: number;
 };
@@ -101,6 +105,7 @@ export type UpdatePreparationTimeInput = SavePreparationTimeInput & {
 };
 
 export type DeletePreparationTimeInput = {
+  allowFryingLimitException?: boolean;
   storeId: number;
   settingId: number;
 };

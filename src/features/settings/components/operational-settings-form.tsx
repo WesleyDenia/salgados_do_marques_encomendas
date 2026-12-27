@@ -71,6 +71,8 @@ export function OperationalSettingsForm() {
       ORDER_MINIMUM_MINUTES: 30,
       ORDER_CANCEL_MINUTES: 60,
       ORDER_SCHEDULING_WINDOW_DAYS: 14,
+      FRYING_MAX_ADVANCE_MINUTES: 0,
+      allow_frying_limit_exception: false,
       ORDER_SLOT_MODE: "periodo",
       WHATSAPP_ORDER_TO: "",
     }
@@ -86,6 +88,8 @@ export function OperationalSettingsForm() {
         ORDER_MINIMUM_MINUTES: Number(query.data.ORDER_MINIMUM_MINUTES),
         ORDER_CANCEL_MINUTES: Number(query.data.ORDER_CANCEL_MINUTES),
         ORDER_SCHEDULING_WINDOW_DAYS: Number(query.data.ORDER_SCHEDULING_WINDOW_DAYS),
+        FRYING_MAX_ADVANCE_MINUTES: Number(query.data.FRYING_MAX_ADVANCE_MINUTES ?? 0),
+        allow_frying_limit_exception: false,
         ORDER_SLOT_MODE: query.data.ORDER_SLOT_MODE === "horario" ? "horario" : "periodo",
         WHATSAPP_ORDER_TO: query.data.WHATSAPP_ORDER_TO || "",
       });
@@ -276,6 +280,7 @@ export function OperationalSettingsForm() {
       const updated = await updatePreparationMutation.mutateAsync({
         slots: slotsPayload,
         settings: settingsPayload,
+        allow_frying_limit_exception: form.getValues("allow_frying_limit_exception"),
       });
       setPreparationSlots(updated.slots);
       setPreparationSettings(updated.settings);
@@ -338,6 +343,13 @@ export function OperationalSettingsForm() {
               min={1}
             />
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-sm font-medium" htmlFor="frying-max-advance">Antecipação máxima da fritura (minutos)</label>
+          <Input id="frying-max-advance" type="number" min={0} max={10080} {...form.register("FRYING_MAX_ADVANCE_MINUTES", { valueAsNumber: true })} />
+          <p className="text-xs text-muted-foreground">Inclui o aquecimento e o embalamento. Ao atingir o limite, o horário fica indisponível. Use 0 para desativar.</p>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" {...form.register("allow_frying_limit_exception")} /> Autorizar exceção para encomendas existentes acima do novo limite</label>
         </div>
 
         <div className="space-y-2">

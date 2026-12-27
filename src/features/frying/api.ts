@@ -75,6 +75,11 @@ export async function getFryingPlan(date: string, storeId: number) {
   return normalizePlan(response.data.data ?? {});
 }
 
+export async function reprocessFryingPlan(date: string, storeId: number) {
+  const response = await apiClient.post<{ data: { orders_count: number; over_limit_order_ids: number[]; warnings: string[] } }>("/admin/frying-planning/reprocess", { date, store_id: storeId });
+  return response.data.data;
+}
+
 export async function registerFryingAlarms(date: string, storeId: number): Promise<FryingAlarmRegistration> {
   const response = await apiClient.post<{ data: RecordValue }>("/admin/frying-planning/alarms", {
     date,
@@ -95,12 +100,14 @@ export async function getPreparationCapacity(storeId: number) {
 
 export async function createPreparationSlot(input: CreatePreparationSlotInput) {
   await apiClient.post("/admin/settings/operational/preparation-capacity/slots", {
+    allow_frying_limit_exception: input.allowFryingLimitException,
     store_id: input.storeId, name: input.name, heating_minutes: input.heatingMinutes, clone_from_slot_id: input.cloneFromSlotId,
   });
 }
 
 export async function savePreparationTime(input: SavePreparationTimeInput) {
   await apiClient.post("/admin/settings/operational/preparation-capacity/times", {
+    allow_frying_limit_exception: input.allowFryingLimitException,
     store_id: input.storeId, operational_preparation_slot_id: input.slotId,
     product_id: input.productId, batch_size: input.batchSize,
     preparation_minutes: input.preparationMinutes,
@@ -109,6 +116,7 @@ export async function savePreparationTime(input: SavePreparationTimeInput) {
 
 export async function updatePreparationSlot(input: UpdatePreparationSlotInput) {
   await apiClient.put(`/admin/settings/operational/preparation-capacity/slots/${input.slotId}`, {
+    allow_frying_limit_exception: input.allowFryingLimitException,
     store_id: input.storeId,
     name: input.name,
     heating_minutes: input.heatingMinutes,
@@ -117,12 +125,13 @@ export async function updatePreparationSlot(input: UpdatePreparationSlotInput) {
 
 export async function deletePreparationSlot(input: DeletePreparationSlotInput) {
   await apiClient.delete(`/admin/settings/operational/preparation-capacity/slots/${input.slotId}`, {
-    data: { store_id: input.storeId },
+    data: { store_id: input.storeId, allow_frying_limit_exception: input.allowFryingLimitException },
   });
 }
 
 export async function updatePreparationTime(input: UpdatePreparationTimeInput) {
   await apiClient.put(`/admin/settings/operational/preparation-capacity/times/${input.settingId}`, {
+    allow_frying_limit_exception: input.allowFryingLimitException,
     store_id: input.storeId,
     operational_preparation_slot_id: input.slotId,
     product_id: input.productId,
@@ -133,6 +142,6 @@ export async function updatePreparationTime(input: UpdatePreparationTimeInput) {
 
 export async function deletePreparationTime(input: DeletePreparationTimeInput) {
   await apiClient.delete(`/admin/settings/operational/preparation-capacity/times/${input.settingId}`, {
-    data: { store_id: input.storeId },
+    data: { store_id: input.storeId, allow_frying_limit_exception: input.allowFryingLimitException },
   });
 }

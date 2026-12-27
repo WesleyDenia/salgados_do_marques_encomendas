@@ -4,6 +4,7 @@ export interface OperationalSettings {
   ORDER_MINIMUM_MINUTES: number;
   ORDER_CANCEL_MINUTES: number;
   ORDER_SCHEDULING_WINDOW_DAYS: number;
+  FRYING_MAX_ADVANCE_MINUTES: number;
   ORDER_SLOT_MODE: "periodo" | "horario";
   WHATSAPP_ORDER_TO: string;
   SETTINGS_VERSION: number;
@@ -11,6 +12,7 @@ export interface OperationalSettings {
 
 export interface OperationalSettingsUpdatePayload extends Partial<Omit<OperationalSettings, 'SETTINGS_VERSION'>> {
   version: number;
+  allow_frying_limit_exception?: boolean;
 }
 
 export interface OperationalOrderTag {
@@ -56,6 +58,7 @@ export interface OperationalPreparationCapacityConfig {
 }
 
 export interface OperationalPreparationCapacityUpdatePayload {
+  allow_frying_limit_exception?: boolean;
   slots: Array<{
     id?: number;
     name: string;

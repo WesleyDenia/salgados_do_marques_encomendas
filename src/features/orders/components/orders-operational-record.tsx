@@ -48,6 +48,7 @@ import {
 } from "@/components/ui/table";
 import { OrderAuditContext } from "@/features/orders/components/order-audit-context";
 import { OrderHistoryList } from "@/features/orders/components/order-history-list";
+import { usePartialFryingAvailability } from "@/features/orders/hooks/use-frying-availability";
 import {
   useCreateOrderPartialWithdrawal,
   useResendOrderWhatsAppMessage,
@@ -1273,6 +1274,7 @@ function PartialWithdrawalModal({
       date: string;
       time: string;
       allowScheduleException: boolean;
+      allowPreparationCapacityOverflow: boolean;
       generateChildOrder: boolean;
       notes: string;
     },
@@ -1290,6 +1292,7 @@ function PartialWithdrawalModal({
   const [withdrawalNotes, setWithdrawalNotes] = React.useState("");
   const [withdrawalFlavorCounts, setWithdrawalFlavorCounts] = React.useState<Record<number, number>>({});
   const [allowScheduleException, setAllowScheduleException] = React.useState(false);
+  const [allowPreparationCapacityOverflow, setAllowPreparationCapacityOverflow] = React.useState(false);
   const [generateChildOrder, setGenerateChildOrder] = React.useState(true);
   const [isSubmittingWithdrawal, setIsSubmittingWithdrawal] = React.useState(false);
   const [withdrawalError, setWithdrawalError] = React.useState<string | null>(null);
@@ -1322,6 +1325,13 @@ function PartialWithdrawalModal({
     () => Object.values(withdrawalFlavorCounts).reduce((total, current) => total + current, 0),
     [withdrawalFlavorCounts],
   );
+  const partialAvailability = usePartialFryingAvailability({
+    orderId: order?.id, storeId: Number(withdrawalStoreId), date: withdrawalDate,
+    itemId: selectedWithdrawalItem?.id ? Number(selectedWithdrawalItem.id) : undefined,
+    units: parsedWithdrawalUnits, flavors: flattenFlavorCounts(withdrawalFlavorCounts),
+    flavorsReady: requiredWithdrawalFlavorCount === selectedWithdrawalFlavorTotal,
+    allowScheduleException, allowException: allowPreparationCapacityOverflow, generateChild: generateChildOrder,
+  });
 
   React.useEffect(() => {
     if (!open || !order) {
@@ -1333,6 +1343,7 @@ function PartialWithdrawalModal({
       setWithdrawalNotes("");
       setWithdrawalFlavorCounts({});
       setAllowScheduleException(false);
+      setAllowPreparationCapacityOverflow(false);
       setGenerateChildOrder(true);
       setWithdrawalError(null);
       return;
@@ -1348,6 +1359,7 @@ function PartialWithdrawalModal({
     setWithdrawalNotes("");
     setWithdrawalFlavorCounts({});
     setAllowScheduleException(false);
+    setAllowPreparationCapacityOverflow(false);
     setGenerateChildOrder(true);
     setWithdrawalError(null);
   }, [open, order, withdrawalGroups]);
@@ -1458,12 +1470,17 @@ function PartialWithdrawalModal({
               <label className="text-sm font-medium" htmlFor="withdrawal-time">
                 Hora
               </label>
-              <Input
+              <select
                 id="withdrawal-time"
-                type="time"
                 value={withdrawalTime}
                 onChange={(event) => setWithdrawalTime(event.currentTarget.value)}
-              />
+                className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
+              >
+                <option value="">{partialAvailability.isFetching ? "A calcular horários…" : "Selecione um horário"}</option>
+                {withdrawalTime && !partialAvailability.data?.includes(withdrawalTime) ? <option value={withdrawalTime}>{withdrawalTime} (indisponível)</option> : null}
+                {partialAvailability.data?.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+              {partialAvailability.isError ? <p className="text-xs text-destructive">Não foi possível calcular os horários. Confirme os produtos e sabores.</p> : null}
             </div>
 
             {requiredWithdrawalFlavorCount > 0 ? (
@@ -1563,6 +1580,11 @@ function PartialWithdrawalModal({
               </div>
             </label>
 
+            <label className="md:col-span-2 flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50/80 p-3">
+              <input type="checkbox" checked={allowPreparationCapacityOverflow} onChange={(event) => setAllowPreparationCapacityOverflow(event.currentTarget.checked)} />
+              <span className="text-sm">Autorizar exceção de capacidade e antecipação</span>
+            </label>
+
             <label className="md:col-span-2 flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3">
               <input
                 type="checkbox"
@@ -1651,6 +1673,7 @@ function PartialWithdrawalModal({
                   date: withdrawalDate,
                   time: withdrawalTime,
                   allowScheduleException,
+                  allowPreparationCapacityOverflow,
                   generateChildOrder,
                   notes: withdrawalNotes,
                 });
@@ -2652,6 +2675,7 @@ export function OrdersOperationalRecord({
         date: string;
         time: string;
         allowScheduleException: boolean;
+        allowPreparationCapacityOverflow: boolean;
         generateChildOrder: boolean;
         notes: string;
       },

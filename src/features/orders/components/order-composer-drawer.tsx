@@ -59,6 +59,7 @@ import {
   getTimeInputValueInTimeZone,
 } from "@/features/orders/utils/operational-timezone";
 import type { ApiError } from "@/types/api";
+import { useFryingAvailability } from "@/features/orders/hooks/use-frying-availability";
 import type { Path, UseFormSetError } from "react-hook-form";
 import { buildOrderPrintHref, openPrintPreviewWindow } from "@/lib/printing";
 
@@ -310,6 +311,9 @@ export function OrderComposerDrawer({
   const allowPreparationCapacityOverflow = watch("allowPreparationCapacityOverflow");
   const pickupDate = watch("date");
   const pickupTime = watch("time");
+  const [timeIndefinite, setTimeIndefinite] = React.useState(!initialOrder?.pickupTime && !initialOrder?.scheduledAt);
+  const items = watch("items");
+  const fryingAvailability = useFryingAvailability(storeId, pickupDate, items, mode === "edit" ? initialOrder?.id : undefined, allowPreparationCapacityOverflow, allowScheduleException);
 
   const submitMutation = mode === "edit" ? updateOrderMutation : createOrderMutation;
 
@@ -341,7 +345,9 @@ export function OrderComposerDrawer({
       return;
     }
 
-    reset(buildDefaultValues(initialOrder, operationalTimeZone));
+    const values = buildDefaultValues(initialOrder, operationalTimeZone);
+    reset(values);
+    setTimeIndefinite(!values.time);
   }, [initialOrder, open, operationalTimeZone, reset]);
 
   const createOrderWithOptions = React.useCallback(
@@ -722,24 +728,31 @@ export function OrderComposerDrawer({
                 <label className="text-sm font-medium" htmlFor="time">
                   Hora
                 </label>
-                <Input
+                <select
                   id="time"
-                  type="time"
                   aria-invalid={Boolean(errors.time)}
-                  disabled={!pickupTime}
+                  disabled={timeIndefinite}
+                  className="flex h-9 w-full rounded-md border border-input bg-background px-3 text-sm"
                   {...register("time")}
-                />
+                >
+                  <option value="">{fryingAvailability.isFetching ? "A calcular horários…" : "Selecione um horário"}</option>
+                  {pickupTime && !fryingAvailability.data?.includes(pickupTime) ? <option value={pickupTime}>{pickupTime} (indisponível)</option> : null}
+                  {fryingAvailability.data?.map((value) => <option key={value} value={value}>{value}</option>)}
+                </select>
+                {fryingAvailability.isError ? <p className="text-xs text-destructive">Não foi possível calcular os horários.</p> : null}
                 <label className="flex items-center gap-2 text-sm text-muted-foreground" htmlFor="drawer-time-indefinido">
                   <input
                     id="drawer-time-indefinido"
                     type="checkbox"
-                    checked={!pickupTime}
-                    onChange={(event) =>
-                      setValue("time", event.currentTarget.checked ? "" : getTimeInputValueInTimeZone(new Date().toISOString(), operationalTimeZone), {
+                    checked={timeIndefinite}
+                    onChange={(event) => {
+                      const indefinite = event.currentTarget.checked;
+                      setTimeIndefinite(indefinite);
+                      if (indefinite) setValue("time", "", {
                         shouldDirty: true,
                         shouldValidate: true,
-                      })
-                    }
+                      });
+                    }}
                   />
                   Indefinido
                 </label>
@@ -831,10 +844,10 @@ export function OrderComposerDrawer({
                 />
                 <div className="space-y-1">
                   <span className="text-sm font-medium text-foreground">
-                    Permitir exceder capacidade de preparo
+                    Autorizar exceção de capacidade e antecipação
                   </span>
                   <p className="text-sm text-muted-foreground">
-                    Use quando a produção será antecipada manualmente, mantendo o registo da carga total nas cubas.
+                    Permite horários que excedem a capacidade de preparo ou o limite de antecipação das frituras.
                   </p>
                 </div>
               </label>
