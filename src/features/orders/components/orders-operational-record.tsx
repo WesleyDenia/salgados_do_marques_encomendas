@@ -136,7 +136,8 @@ type PersistedOrderRecordFilters = {
 export const ORDER_STATUS_TRANSITIONS: Record<string, string[]> = {
   placed: ["accepted", "rejected", "canceled"],
   accepted: ["ready", "canceled"],
-  ready: ["done"],
+  ready: ["preparing", "done"],
+  preparing: ["done"],
   rejected: [],
   canceled: [],
   done: [],

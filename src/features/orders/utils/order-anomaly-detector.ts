@@ -100,7 +100,7 @@ const ESSENTIAL_FIELDS = [
 
 const TERMINAL_CANCELLED = new Set(["cancelled", "canceled"]);
 const TERMINAL_COMPLETED = new Set(["completed", "done"]);
-const PRODUCTION_OR_LATER = new Set(["in-production", "ready", "completed", "done"]);
+const PRODUCTION_OR_LATER = new Set(["in-production", "ready", "preparing", "completed", "done"]);
 
 function translate(key: TranslationKey, params?: Record<string, string>) {
   const template = TRANSLATIONS[key];

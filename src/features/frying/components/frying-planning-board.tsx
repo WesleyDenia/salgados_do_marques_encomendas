@@ -198,7 +198,7 @@ export function getFryingOrderStatusAction(status?: string) {
     return { label: "Aceitar", nextStatus: "accepted" };
   }
 
-  if (status === "ready") {
+  if (status === "ready" || status === "preparing") {
     return { label: "Concluir", nextStatus: "done" };
   }
 
@@ -210,7 +210,7 @@ export function getFryingOrderStatusAction(status?: string) {
 }
 
 export function isFryingPreparationPending(status?: string) {
-  return !["ready", "done", "completed", "canceled", "rejected"].includes(status ?? "");
+  return !["ready", "preparing", "done", "completed", "canceled", "rejected"].includes(status ?? "");
 }
 
 export function playPreparationAlert(

@@ -177,7 +177,8 @@ test("getAllowedOrderStatusTransitions returns only the UI actions allowed by th
     "ready",
     "canceled",
   ]);
-  assert.deepEqual(getAllowedOrderStatusTransitions("ready"), ["done"]);
+  assert.deepEqual(getAllowedOrderStatusTransitions("ready"), ["preparing", "done"]);
+  assert.deepEqual(getAllowedOrderStatusTransitions("preparing"), ["done"]);
   assert.deepEqual(getAllowedOrderStatusTransitions("rejected"), []);
   assert.deepEqual(getAllowedOrderStatusTransitions("canceled"), []);
   assert.deepEqual(getAllowedOrderStatusTransitions("done"), []);
