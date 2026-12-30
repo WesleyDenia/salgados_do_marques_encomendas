@@ -198,11 +198,15 @@ export function getFryingOrderStatusAction(status?: string) {
     return { label: "Aceitar", nextStatus: "accepted" };
   }
 
-  if (status === "ready" || status === "preparing") {
+  if (status === "ready") {
+    return { label: "Em preparação", nextStatus: "preparing" };
+  }
+
+  if (status === "preparing") {
     return { label: "Concluir", nextStatus: "done" };
   }
 
-  if (status === "done" || status === "completed") {
+  if (["done", "completed", "canceled", "rejected"].includes(status ?? "")) {
     return null;
   }
 
@@ -290,13 +294,14 @@ function TimingDetail({ label, value }: Readonly<{ label: string; value: string 
   );
 }
 
-function PlanningCards({ summaries, data, onPrint, onStatusChange, isUpdatingOrder, orderStatuses }: Readonly<{
+function PlanningCards({ summaries, data, onPrint, onStatusChange, isUpdatingOrder, orderStatuses, statusLabels }: Readonly<{
   summaries: FryingOrderSummary[];
   data: FryingPlan;
   onPrint: (summary: FryingOrderSummary) => void;
   onStatusChange: (summary: FryingOrderSummary, nextStatus: string) => void;
   isUpdatingOrder: (orderId: number) => boolean;
   orderStatuses: ReadonlyMap<number, string>;
+  statusLabels?: Record<string, string>;
 }>) {
   return (
     <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -327,6 +332,7 @@ function PlanningCards({ summaries, data, onPrint, onStatusChange, isUpdatingOrd
           </header>
           <div className="mt-4 space-y-2">
             <h2 className="text-base font-semibold text-slate-950">Encomenda #{summary.orderId}</h2>
+            <p className="text-sm text-slate-700"><span className="font-medium text-slate-950">Estado:</span> {formatFryingOrderStatus(orderStatuses.get(summary.orderId) ?? summary.status, statusLabels)}</p>
             <div className="space-y-1 text-sm text-slate-700">
               <p><span className="font-medium text-slate-950">Nome:</span> {uppercaseOrFallback(summary.customerName, "Cliente não identificado")}</p>
               <p><span className="font-medium text-slate-950">Tel:</span> {summary.customerContact ?? "Por definir"}</p>
@@ -349,13 +355,22 @@ function PlanningCards({ summaries, data, onPrint, onStatusChange, isUpdatingOrd
   );
 }
 
-function PlanningList({ summaries, data }: Readonly<{ summaries: FryingOrderSummary[]; data: FryingPlan }>) {
+export function formatFryingOrderStatus(status: string, labels?: Record<string, string>) {
+  const fallbackLabels: Record<string, string> = {
+    placed: "Realizado", accepted: "Aceito", ready: "Pronto", preparing: "Em preparação",
+    done: "Concluído", completed: "Concluído", canceled: "Cancelado", rejected: "Rejeitado",
+  };
+  return labels?.[status] ?? fallbackLabels[status] ?? status;
+}
+
+function PlanningList({ summaries, data, orderStatuses, statusLabels }: Readonly<{ summaries: FryingOrderSummary[]; data: FryingPlan; orderStatuses: ReadonlyMap<number, string>; statusLabels?: Record<string, string> }>) {
   return (
     <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
       <Table>
         <TableHeader>
           <TableRow className="bg-slate-50/80">
             <TableHead>Encomenda</TableHead>
+            <TableHead>Estado</TableHead>
             <TableHead>Retirada na loja</TableHead>
             <TableHead>Produtos</TableHead>
             <TableHead>Estado do pagamento</TableHead>
@@ -370,6 +385,7 @@ function PlanningList({ summaries, data }: Readonly<{ summaries: FryingOrderSumm
           {summaries.map((summary) => (
             <TableRow key={summary.orderId} className="hover:bg-slate-50/80">
               <TableCell className="font-semibold text-slate-950">#{summary.orderId}<span className="mt-1 block text-sm font-normal text-slate-600">{uppercaseOrFallback(summary.customerName, "Cliente não identificado")}</span><span className="mt-1 block text-sm font-normal text-slate-600">{summary.customerContact ?? "Por definir"}</span></TableCell>
+              <TableCell className="text-sm text-slate-700">{formatFryingOrderStatus(orderStatuses.get(summary.orderId) ?? summary.status, statusLabels)}</TableCell>
               <TableCell className="text-base text-slate-700">{uppercaseOrFallback(summary.storeName, "Loja não carregada")}</TableCell>
               <TableCell className="text-sm text-slate-700"><ProductList products={summary.products} /></TableCell>
               <TableCell className="text-sm text-slate-700"><PaymentDetails summary={summary} /></TableCell>
@@ -515,7 +531,9 @@ export function FryingPlanningBoard() {
                 ? `Encomenda #${summary.orderId} aceite.`
                 : nextStatus === "ready"
                   ? `Encomenda #${summary.orderId} marcada como pronta.`
-                  : `Encomenda #${summary.orderId} concluída.`,
+                  : nextStatus === "preparing"
+                    ? `Encomenda #${summary.orderId} em preparação.`
+                    : `Encomenda #${summary.orderId} concluída.`,
               "success",
             );
           },
@@ -604,7 +622,7 @@ export function FryingPlanningBoard() {
         <Metric icon={<Clock3 className="size-5" />} label="Próximo preparo" value={time(nextPreparation?.startAt ?? null, data.timeZone)} detail={nextPreparation ? formatNextPreparationDetails(nextPreparation.orderId, nextPreparation.customerName) : "Sem preparos planeados"} />
       </div>
       {data.warnings.map((warning) => <p key={warning} className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-base text-amber-900">{warning}</p>)}
-      {summaries.length === 0 ? <EmptyState title="Sem frituras planeadas" description="Não existem cubas ou tempos de fritura configurados para estas encomendas." /> : viewMode === "cards" ? <PlanningCards summaries={summaries} data={data} onPrint={printSummary} onStatusChange={updateOrderPreparationStatus} isUpdatingOrder={isUpdatingOrder} orderStatuses={orderStatuses} /> : <PlanningList summaries={summaries} data={data} />}
+      {summaries.length === 0 ? <EmptyState title="Sem frituras planeadas" description="Não existem cubas ou tempos de fritura configurados para estas encomendas." /> : viewMode === "cards" ? <PlanningCards summaries={summaries} data={data} onPrint={printSummary} onStatusChange={updateOrderPreparationStatus} isUpdatingOrder={isUpdatingOrder} orderStatuses={orderStatuses} statusLabels={settings.data?.statusLabels} /> : <PlanningList summaries={summaries} data={data} orderStatuses={orderStatuses} statusLabels={settings.data?.statusLabels} />}
     </> : null}
   </div>;
 }

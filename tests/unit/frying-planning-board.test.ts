@@ -3,6 +3,7 @@ import test from "node:test";
 
 import {
   formatFryingFlavor,
+  formatFryingOrderStatus,
   formatNextPreparationDetails,
   getFryingOrderStatusAction,
   isFryingPreparationPending,
@@ -30,9 +31,14 @@ test("getFryingOrderStatusAction follows the operational order flow", () => {
     nextStatus: "ready",
   });
   assert.deepEqual(getFryingOrderStatusAction("ready"), {
+    label: "Em preparação",
+    nextStatus: "preparing",
+  });
+  assert.deepEqual(getFryingOrderStatusAction("preparing"), {
     label: "Concluir",
     nextStatus: "done",
   });
+  assert.equal(formatFryingOrderStatus("preparing"), "Em preparação");
   assert.equal(getFryingOrderStatusAction("done"), null);
 });
 
